@@ -321,9 +321,21 @@
   }
 
   // ---------------------------------------------------------------- HUD
-  // 以龍數（箱數）＋標準步數估算難度，插入新關卡亦不會影響標籤
+  // 以關卡 tier（每 5 關一階，共 20 階）決定難度標籤；舊資料則以龍數＋標準步數估算
+  const DIFFICULTY_BANDS = [
+    { maxTier: 5, label: '入門', cls: '' },
+    { maxTier: 11, label: '進階', cls: 'medium' },
+    { maxTier: 16, label: '挑戰', cls: 'hard' },
+    { maxTier: 20, label: '極限', cls: 'expert' },
+  ];
+
   function difficultyOf(index) {
     const lv = LEVELS[index] || {};
+    const tier = Number(lv.tier);
+    if (Number.isFinite(tier) && tier >= 1) {
+      const band = DIFFICULTY_BANDS.find((b) => tier <= b.maxTier) || DIFFICULTY_BANDS[DIFFICULTY_BANDS.length - 1];
+      return { label: band.label, cls: band.cls };
+    }
     const dragons = Math.max(1, Number(lv.boxes) || 1);
     const par = Math.max(1, Number(lv.parMoves) || 1);
     const load = dragons * 12 + par;
