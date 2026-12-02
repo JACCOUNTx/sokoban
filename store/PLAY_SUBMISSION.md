@@ -3,6 +3,25 @@
 > 送審與帳戶操作必須由你本人喺 Play Console 完成。以下步驟、答案草稿同檢查清單已備妥，照住做即可。
 > ⚠️ 本檔案唔可以包含 keystore 密碼；密碼只保存喺你私人備份。
 
+## 現況（2026-12-02）
+
+| 項目 | 狀態 |
+|---|---|
+| iOS | **已送審，狀態 `WAITING_FOR_REVIEW`**（版本 1.0 / build 8，2026-11-29 提交，100 關版本，iPhone 6.7" + iPad 12.9" 截圖齊全） |
+| Android AAB | 已重新建置：`android/app/build/outputs/bundle/release/app-release.aab`，versionCode **2**、versionName **1.0.1**、100 關、`CN=Sokoban Release` 簽章、`useTestAds: false`（正式 AdMob） |
+| Play 應用程式記錄 | **已存在**（Play API 對 `com.marlleegroup.sokoban` 回 403 權限不足；對不存在套件回 404），但未有公開版本 |
+| Play 發佈 | **受阻**：現有服務帳號 `bubblepop-status@bubblepop-play-api.iam.gserviceaccount.com` 只獲授權 `com.marlleegroup.bubblepop` |
+
+解鎖 Play 自動發佈（一次性，約 2 分鐘）：
+
+1. Play Console → 設定 → **API 存取權** → 將上述服務帳號加入，應用程式權限選 `com.marlleegroup.sokoban`（需要「管理商店資訊」與「發布」權限）。
+2. 之後執行：
+   ```powershell
+   node C:\Users\user\asc-tools\play-status-sokoban.mjs    # 檢查
+   node C:\Users\user\asc-tools\play-upload-sokoban.mjs    # 上傳 AAB + 建立正式版本
+   ```
+   若 Play Console 回報「尚未完成的宣告」（內容評分／資料安全／目標客群），仍需在 Console 內填一次，答案見下方第 3–5 節。
+
 ## 0. 前置條件
 
 - [ ] Google Play 開發者帳號（一次性 US$25，需身份驗證）
