@@ -82,7 +82,7 @@ https://sokoban.marllee.com/privacy.html
 ## 版本資訊（首次發佈）
 
 ```
-版本名稱：1.0.0（versionCode 1）
+版本名稱：1.0.1（versionCode 2）
 ```
 
 發行說明（上限 500 字元）：

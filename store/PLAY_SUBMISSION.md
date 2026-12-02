@@ -42,7 +42,7 @@ C:\Users\user\jdk21\bin\jarsigner.exe -verify -verbose -certs `
    我們持有的是 upload key，Google 會保管 app signing key。
 3. **測試 → 內部測試**：
    - 建立新版本 → 上傳 `app-release.aab`
-   - 版本名稱：`1.0.0 (1)`；發行說明用 `STORE_LISTING.zh-TW.md` 內文案
+   - 版本名稱：`1.0.1 (2)`；發行說明用 `STORE_LISTING.zh-TW.md` 內文案
    - 加入測試人員電郵 → 儲存 → 開始推出
    - 用測試連結安裝，確認：關卡可玩、廣告正常、`隱私政策` 連結可開
 4. **商店設定 → 主要商店資訊**：貼上 `STORE_LISTING.zh-TW.md` 內容，上傳圖示、Feature graphic、4 張截圖
