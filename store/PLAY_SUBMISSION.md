@@ -9,18 +9,19 @@
 |---|---|
 | iOS | **已送審，狀態 `WAITING_FOR_REVIEW`**（版本 1.0 / build 8，2026-11-29 提交，100 關版本，iPhone 6.7" + iPad 12.9" 截圖齊全） |
 | Android AAB | 已重新建置：`android/app/build/outputs/bundle/release/app-release.aab`，versionCode **2**、versionName **1.0.1**、100 關、`CN=Sokoban Release` 簽章、`useTestAds: false`（正式 AdMob） |
-| Play 應用程式記錄 | **已存在**（Play API 對 `com.marlleegroup.sokoban` 回 403 權限不足；對不存在套件回 404），但未有公開版本 |
-| Play 發佈 | **受阻**：現有服務帳號 `bubblepop-status@bubblepop-play-api.iam.gserviceaccount.com` 只獲授權 `com.marlleegroup.bubblepop` |
+| Play 應用程式記錄 | 已建立（帳戶 `Marllee`，開發人員 ID `6629344236226362278`，App ID `4972745828390002399`） |
+| Play 正式版 | **1 (1.0.0) 已送審，狀態「審查中」**（2026-11-27 13:54 提交、全面推出、178 個國家/地區、0 次安裝），通過後會自動發布 |
+| Play 商店資訊 | 已送審（zh-TW 預設），內容為 **54 個關卡**，與送審的 versionCode 1 一致 |
+| Play 應用程式內容 | 已完成：內容分級、目標對象 13+、私隱政策、廣告聲明、資料安全、健康聲明、交易商身分、類別（益智） |
 
-解鎖 Play 自動發佈（一次性，約 2 分鐘）：
+**待辦（等 Google/Apple 審核完結後）**：把 100 關版本推上 Play — 上傳 `versionCode 2` 並把商店資訊改為「100 個關卡、20 個難度階梯」。
 
-1. Play Console → 設定 → **API 存取權** → 將上述服務帳號加入，應用程式權限選 `com.marlleegroup.sokoban`（需要「管理商店資訊」與「發布」權限）。
-2. 之後執行：
-   ```powershell
-   node C:\Users\user\asc-tools\play-status-sokoban.mjs    # 檢查
-   node C:\Users\user\asc-tools\play-upload-sokoban.mjs    # 上傳 AAB + 建立正式版本
-   ```
-   若 Play Console 回報「尚未完成的宣告」（內容評分／資料安全／目標客群），仍需在 Console 內填一次，答案見下方第 3–5 節。
+Play API 自動化（可選）：現有服務帳號 `bubblepop-status@bubblepop-play-api.iam.gserviceaccount.com` 只獲授權 `com.marlleegroup.bubblepop`。若在 Play Console → 設定 → **API 存取權** 加入 `com.marlleegroup.sokoban` 的權限，即可執行：
+
+```powershell
+node C:\Users\user\asc-tools\play-status-sokoban.mjs    # 檢查
+node C:\Users\user\asc-tools\play-upload-sokoban.mjs    # 上傳 AAB + 建立版本
+```
 
 ## 0. 前置條件
 
