@@ -8,13 +8,13 @@
 | 項目 | 狀態 |
 |---|---|
 | iOS | **已送審，狀態 `WAITING_FOR_REVIEW`**（版本 1.0 / build 8，2026-11-29 提交，100 關版本，iPhone 6.7" + iPad 12.9" 截圖齊全） |
-| Android AAB | 已重新建置：`android/app/build/outputs/bundle/release/app-release.aab`，versionCode **3**、versionName **1.0.2**、100 關、`CN=Sokoban Release` 簽章、`useTestAds: false`（正式 AdMob）、桌面圖示已換成商店圖示 |
+| Android AAB | 已重新建置：`android/app/build/outputs/bundle/release/app-release.aab`，versionCode **4**、versionName **1.0.3**、100 關、`CN=Sokoban Release` 簽章、`useTestAds: false`（正式 AdMob）、桌面圖示已換成商店圖示 |
 | Play 應用程式記錄 | 已建立（帳戶 `Marllee`，開發人員 ID `6629344236226362278`，App ID `4972745828390002399`） |
 | Play 正式版 | **1 (1.0.0) 已送審，狀態「審查中」**（2026-11-27 13:54 提交、全面推出、178 個國家/地區、0 次安裝），通過後會自動發布 |
 | Play 商店資訊 | 已送審（zh-TW 預設），內容為 **54 個關卡**，與送審的 versionCode 1 一致 |
 | Play 應用程式內容 | 已完成：內容分級、目標對象 13+、私隱政策、廣告聲明、資料安全、健康聲明、交易商身分、類別（益智） |
 
-**待辦（等 Google/Apple 審核完結後）**：把 100 關版本推上 Play — 上傳 `versionCode 3` 並把商店資訊改為「100 個關卡、20 個難度階梯」。
+**待辦（等 Google/Apple 審核完結後）**：把 100 關版本推上 Play — 上傳 `versionCode 4` 並把商店資訊改為「100 個關卡、20 個難度階梯」。
 
 圖示一致性（2026-12-02 退件修正）：桌面圖示曾為 Capacitor 預設圖，與商店圖示不符。現由 `store/play-store-icon-512.png` 產生全套 launcher 圖示：
 
@@ -70,7 +70,7 @@ C:\Users\user\jdk21\bin\jarsigner.exe -verify -verbose -certs `
    我們持有的是 upload key，Google 會保管 app signing key。
 3. **測試 → 內部測試**：
    - 建立新版本 → 上傳 `app-release.aab`
-   - 版本名稱：`1.0.1 (2)`；發行說明用 `STORE_LISTING.zh-TW.md` 內文案
+   - 版本名稱：`1.0.3 (4)`；發行說明用 `STORE_LISTING.zh-TW.md` 內文案
    - 加入測試人員電郵 → 儲存 → 開始推出
    - 用測試連結安裝，確認：關卡可玩、廣告正常、`隱私政策` 連結可開
 4. **商店設定 → 主要商店資訊**：貼上 `STORE_LISTING.zh-TW.md` 內容，上傳圖示、Feature graphic、4 張截圖
