@@ -18,6 +18,7 @@
       version: 2,
       unlocked: 1,
       lastLevel: 1,
+      levelSet: (window.DSLevels && window.DSLevels.activeSetId) || '',
       progress: {},
       quota: { date: todayKey(), help: 0, autoUndo: 0 },
       ads: { lastInterstitialAt: 0, levelsSinceInterstitial: 0 },
@@ -57,7 +58,20 @@
       }
       this.data.version = 2;
       this.data.unlocked = Math.max(1, Math.min(LEVELS.length, this.data.unlocked || 1));
-      if (fromVersion < 2 || `${this.data.version}|${this.data.unlocked}` !== before) this.save();
+      // 逐關紀錄只在題目未變時保留：新增關卡（或遠端更新）後，未改動的關卡
+      // 仍保有其星級／最佳步數，只有真正換過題目的關卡紀錄會被清掉。
+      let pruned = false;
+      const progress = this.data.progress || {};
+      for (const key of Object.keys(progress)) {
+        const sig = LEVEL_SIGS.get(Number(key));
+        if (!sig || !progress[key] || progress[key].sig !== sig) {
+          delete progress[key];
+          pruned = true;
+        }
+      }
+      const levelSet = (window.DSLevels && window.DSLevels.activeSetId) || '';
+      if (levelSet) this.data.levelSet = levelSet;
+      if (pruned || fromVersion < 2 || `${this.data.version}|${this.data.unlocked}` !== before) this.save();
     },
     save() {
       try {
@@ -111,6 +125,7 @@
     resetCount: 0,
     stuckShown: false,
     hint: { dir: null, until: 0 },
+    solution: null,
     anim: null,
   };
 
@@ -149,6 +164,7 @@
     state.goals = goals;
     state.initialBoxes = [...boxes];
     state.initialPlayer = player;
+    state.solution = typeof data.solution === 'string' ? data.solution : null;
     state.resetCount = 0;
     state.stuckShown = false;
     resetPositions();
@@ -323,18 +339,47 @@
   // ---------------------------------------------------------------- HUD
   // 以關卡 tier（每 5 關一階，共 20 階）決定難度標籤；舊資料則以龍數＋標準步數估算
   const DIFFICULTY_BANDS = [
-    { maxTier: 5, label: '入門', cls: '' },
-    { maxTier: 11, label: '進階', cls: 'medium' },
-    { maxTier: 16, label: '挑戰', cls: 'hard' },
+    { maxTier: 4, label: '入門', cls: '' },
+    { maxTier: 8, label: '進階', cls: 'medium' },
+    { maxTier: 14, label: '挑戰', cls: 'hard' },
     { maxTier: 20, label: '極限', cls: 'expert' },
   ];
+  const TIER_NAMES = [
+    '入門', '暖身', '觀察', '雙龍', '會車', '迷霧', '霜徑', '三龍', '輪轉', '岩心',
+    '荊棘', '古井', '鏡湖', '雲梯', '四龍', '星塵', '機關', '熔心', '天梯', '終章',
+  ];
+
+  // 遠端關卡可自帶 tierName，所以新增階梯不必改 App。每關的簽章用來判斷舊紀錄
+  // 是否仍屬於同一個題目（新增關卡不會清掉既有星級）。
+  const levelSigOf = (lv) => {
+    const svc = window.DSLevels;
+    if (svc && typeof svc.signatureOf === 'function') return svc.signatureOf(lv);
+    return '';
+  };
+
+  const TIER_LABELS = (() => {
+    const map = new Map();
+    for (const lv of LEVELS) {
+      const tier = Number(lv.tier) || 1;
+      if (map.has(tier)) continue;
+      const custom = typeof lv.tierName === 'string' ? lv.tierName : '';
+      map.set(tier, custom || TIER_NAMES[tier - 1] || '試煉');
+    }
+    return map;
+  })();
+
+  const LEVEL_SIGS = new Map(LEVELS.map((lv) => [lv.id, levelSigOf(lv)]));
+
+  function tierLabel(tier) {
+    return `${tier}階 · ${TIER_LABELS.get(tier) || '試煉'}`;
+  }
 
   function difficultyOf(index) {
     const lv = LEVELS[index] || {};
     const tier = Number(lv.tier);
     if (Number.isFinite(tier) && tier >= 1) {
       const band = DIFFICULTY_BANDS.find((b) => tier <= b.maxTier) || DIFFICULTY_BANDS[DIFFICULTY_BANDS.length - 1];
-      return { label: band.label, cls: band.cls };
+      return { label: tierLabel(tier), cls: band.cls, tier };
     }
     const dragons = Math.max(1, Number(lv.boxes) || 1);
     const par = Math.max(1, Number(lv.parMoves) || 1);
@@ -407,8 +452,17 @@
 
   function buildLevelSelect() {
     el.levelSelect.innerHTML = '';
+    let group = null;
+    let groupTier = 0;
     for (let i = 0; i < LEVELS.length; i++) {
       const lv = LEVELS[i];
+      const tier = Number(lv.tier) || 1;
+      if (tier !== groupTier) {
+        groupTier = tier;
+        group = document.createElement('optgroup');
+        group.label = tierLabel(tier);
+        el.levelSelect.appendChild(group);
+      }
       const locked = i + 1 > Store.data.unlocked;
       const prog = Store.progressOf(lv.id);
       const opt = document.createElement('option');
@@ -418,13 +472,33 @@
       else if (prog) mark = '✅';
       opt.textContent = `${mark} 第${lv.id}關 ${lv.name}`;
       opt.disabled = locked;
-      el.levelSelect.appendChild(opt);
+      group.appendChild(opt);
     }
     el.levelSelect.value = String(state.index);
   }
 
   function updateLevelSelect() {
     buildLevelSelect();
+  }
+
+  // ---------------------------------------------------------------- remote levels
+  // 關卡資料（純資料、非程式碼）可從伺服器更新，不必重新送審。新資料只會在下次
+  // 啟動時套用；若玩家正停在關卡起點，直接重載讓更新立即生效。
+  function checkLevelUpdates() {
+    const levels = window.DSLevels;
+    if (!levels || typeof levels.checkForUpdate !== 'function') return;
+    Promise.resolve(levels.checkForUpdate()).then(
+      (res) => {
+        if (!res || !res.updated) return;
+        if (state.moves === 0 && !state.solved) {
+          showToast('關卡資料已更新，正在重新載入…', 2200);
+          setTimeout(() => window.location.reload(), 1200);
+        } else {
+          showToast('新關卡資料已下載，下次開啟生效', 2600);
+        }
+      },
+      () => {}
+    );
   }
 
   // ---------------------------------------------------------------- toasts
@@ -434,6 +508,44 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.floatToast.classList.remove('show'), ms || 1800);
   }
+  // ---------------------------------------------------------------- music
+  function musicLabel(on) {
+    return on ? '音樂：開' : '音樂：關';
+  }
+
+  function bindMusic() {
+    const audio = window.DSAudio;
+    if (!el.btnMusic) return;
+    if (!audio) {
+      el.btnMusic.disabled = true;
+      el.btnMusic.textContent = '音樂：不支援';
+      return;
+    }
+    const paint = (on) => {
+      el.btnMusic.textContent = musicLabel(on);
+      el.btnMusic.setAttribute('aria-pressed', on ? 'true' : 'false');
+      el.btnMusic.classList.toggle('is-off', !on);
+    };
+    paint(audio.enabled);
+    el.btnMusic.addEventListener('click', () => {
+      paint(audio.toggle());
+      if (audio.enabled) showToast('背景音樂已開啟', 1400);
+      else showToast('背景音樂已關閉', 1400);
+    });
+    audio.onChange(paint);
+  }
+
+  // 獎勵／插頁廣告有自己的聲音：播放期間把背景音樂壓到 0，結束後恢復。
+  async function withAdAudio(fn) {
+    const audio = window.DSAudio;
+    if (audio) audio.duck();
+    try {
+      return await fn();
+    } finally {
+      if (audio) audio.unduck();
+    }
+  }
+
   // ---------------------------------------------------------------- stuck hint
   function checkStuck() {
     if (state.solved || state.stuckShown || !state.data) return;
@@ -484,13 +596,47 @@
       updateBadges();
       return true;
     }
-    const ok = await window.DSAds.showRewarded();
+    const ok = await withAdAudio(() => window.DSAds.showRewarded());
     if (!ok) showToast('廣告未完成，未獲得獎勵');
     return ok;
   }
 
   const HINT_MAX_NODES = 200000;
+  const HINT_MAX_MS = 450;
   const HINT_SLOW_MS = 120;
+
+  // While the player is still on the stored optimal route, the next hint is a
+  // table lookup. Any deviation falls back to the on-demand solver below.
+  function canonicalHint() {
+    const sol = state.solution;
+    if (!sol || state.moves >= sol.length) return null;
+    let player = state.initialPlayer;
+    const boxes = new Set(state.initialBoxes);
+    for (let i = 0; i < state.moves; i++) {
+      const d = DIR_VEC[sol[i]];
+      if (!d) return null;
+      const r = (player / state.w) | 0;
+      const c = player % state.w;
+      const nr = r + d[0];
+      const nc = c + d[1];
+      if (nr < 0 || nc < 0 || nr >= state.h || nc >= state.w) return null;
+      const dest = nr * state.w + nc;
+      if (state.walls[dest]) return null;
+      if (boxes.has(dest)) {
+        const br = nr + d[0];
+        const bc = nc + d[1];
+        if (br < 0 || bc < 0 || br >= state.h || bc >= state.w) return null;
+        const beyond = br * state.w + bc;
+        if (state.walls[beyond] || boxes.has(beyond)) return null;
+        boxes.delete(dest);
+        boxes.add(beyond);
+      }
+      player = dest;
+    }
+    if (player !== state.player || boxes.size !== state.boxes.size) return null;
+    for (const b of boxes) if (!state.boxes.has(b)) return null;
+    return sol[state.moves];
+  }
 
   async function runHint() {
     if (adBusyHint || state.solved) return false;
@@ -503,16 +649,23 @@
     let failed = false;
     try {
       await new Promise((resolve) => setTimeout(resolve, 40));
+      const direct = canonicalHint();
       const started = performance.now();
-      try {
-        res = window.DSSolver.solve(currentRows(), { maxNodes: HINT_MAX_NODES });
-      } catch (err) {
-        console.warn('hint solve failed', err);
-        res = null;
-        failed = true;
-      } finally {
-        elapsed = performance.now() - started;
+      if (direct) {
+        res = { moves: direct };
+      } else {
+        try {
+          res = window.DSSolver.solve(currentRows(), {
+            maxNodes: HINT_MAX_NODES,
+            maxMs: HINT_MAX_MS,
+          });
+        } catch (err) {
+          console.warn('hint solve failed', err);
+          res = null;
+          failed = true;
+        }
       }
+      elapsed = performance.now() - started;
     } finally {
       adBusyHint = false;
     }
@@ -534,7 +687,7 @@
     if (state.solved || window.DSAds.isBusy()) return;
     const useFree = Store.freeLeft('help') > 0;
     if (!useFree) {
-      const ok = await window.DSAds.showRewarded();
+      const ok = await withAdAudio(() => window.DSAds.showRewarded());
       if (!ok) {
         showToast('廣告未完成，未獲得獎勵');
         return;
@@ -564,7 +717,7 @@
   async function useSkipAd() {
     if (state.solved || window.DSAds.isBusy()) return;
     hideStuck();
-    const ok = await window.DSAds.showRewarded();
+    const ok = await withAdAudio(() => window.DSAds.showRewarded());
     if (!ok) {
       showToast('廣告未完成，未能過關');
       return;
@@ -592,6 +745,7 @@
       bestMoves: Number.isFinite(bestMoves) ? bestMoves : state.moves,
       stars: Math.max(prev.stars || 0, stars),
       skipped: !!(prev.skipped || skipped),
+      sig: LEVEL_SIGS.get(data.id) || '',
     };
     Store.data.progress[data.id] = record;
     Store.data.unlocked = Math.min(LEVELS.length, Math.max(Store.data.unlocked, data.id + 1));
@@ -642,7 +796,7 @@
     const ads = Store.data.ads;
     if ((ads.levelsSinceInterstitial || 0) < rules.everyNLevels) return;
     if (Date.now() - (ads.lastInterstitialAt || 0) < rules.cooldownMs) return;
-    const shown = await window.DSAds.showInterstitial();
+    const shown = await withAdAudio(() => window.DSAds.showInterstitial());
     if (!shown) return;
     Store.data.ads.lastInterstitialAt = Date.now();
     Store.data.ads.levelsSinceInterstitial = 0;
@@ -836,12 +990,14 @@
     el.stuckUndoBadge = document.getElementById('stuckUndoBadge');
     el.adBanner = document.getElementById('adBanner');
     el.adOverlay = document.getElementById('adOverlay');
+    el.btnMusic = document.getElementById('musicToggle');
 
     board.initBoardRenderer({ canvas: el.canvas, wrapper: el.boardWrapper, getState: () => state });
 
     Store.load();
     Store.refreshDaily();
     bindInputs();
+    bindMusic();
     setBannerVisible(false);
 
     // 廣告播放器（由 adService 控制）一打開就收起卡關底欄，避免疊層
@@ -854,6 +1010,7 @@
     const startIndex = Math.max(0, Math.min(LEVELS.length - 1, (Store.data.lastLevel || 1) - 1));
     const unlockedIndex = Math.max(0, Math.min(LEVELS.length - 1, Store.data.unlocked - 1));
     parseLevel(Math.min(startIndex, unlockedIndex));
+    checkLevelUpdates();
 
     Promise.resolve(window.DSAds.init()).then(
       () => {

@@ -3,18 +3,53 @@
 > 送審與帳戶操作必須由你本人喺 Play Console 完成。以下步驟、答案草稿同檢查清單已備妥，照住做即可。
 > ⚠️ 本檔案唔可以包含 keystore 密碼；密碼只保存喺你私人備份。
 
-## 現況（2026-12-05）
+## 關卡內容的遠端更新（免送審調關卡）
+
+App 會喺啟動時讀取 `https://sokoban.marllee.com/levels.json`（`src/config.js` → `levels.url`），
+呢個檔案只包含關卡資料（地圖、關卡名、標準步數、示範解法），唔含任何程式碼，符合 Play / App Store 的更新政策。
+
+- 產生／更新：`npm run levels:json`（結構驗證）或 `npm run levels:json:full`（再用 Solver 逐關精確驗算，約 10 分鐘）
+- `npm run build:web` 會自動先重建 `levels.json`，所以推送 `main` 後網站即為最新版
+- App 端行為（`src/services/levelService.js`）：
+  1. 啟動時**同步**套用上次快取的遠端關卡（無網路亦可用）
+  2. 背景檢查新版本；`setId` 有變才下載，失敗／格式不合法一律沿用內建 `src/levels.js`
+  3. 若玩家正停在關卡起點（0 步、未過關）會即時重載生效，否則下次開啟生效
+- 關卡內容換版（`setId` 改變）時，只會清掉**題目已變更**那幾關的星級／最佳步數
+  （逐關以地圖＋標準步數產生簽章比對），其餘關卡與已解鎖進度全部保留
+- 因此**新增關卡不需要更新 App**：只要在 `src/levels.js` 追加新關（`id` 必須連續）、
+  驗算後重新產生 `levels.json` 並推送即可。上限為 300 關（`levelService.js` 的 `MAX_LEVELS`）；
+  新階梯可自帶 `tierName`（例如 `"21階 · 擴充"`），不必改 App 文案
+- 注意：改動推箱規則、UI、廣告流程或加入新功能（例如音樂）仍屬程式變更，需要重新送審
+
+改動 `src/levels.js` 後的最小流程：
+
+```powershell
+node scripts/verify-levels.mjs      # 100/100 必須通過
+node scripts/add-solutions.mjs      # 補上示範解法（若關卡有變）
+npm run levels:json                 # 產生 levels.json
+npm run build:web                   # 同步 www/（給 Capacitor 用）
+```
+
+## 現況（2026-12-08）
 
 | 項目 | 狀態 |
 |---|---|
-| iOS | **已送審，狀態 `WAITING_FOR_REVIEW`**（版本 1.0 / build 8，2026-11-29 提交，100 關版本，iPhone 6.7" + iPad 12.9" 截圖齊全） |
-| Android AAB | 已重新建置：`android/app/build/outputs/bundle/release/app-release.aab`，versionCode **4**、versionName **1.0.3**、100 關、`CN=Sokoban Release` 簽章、`useTestAds: false`（正式 AdMob）、桌面圖示已換成商店圖示 |
+| 關卡 | 1–100 全部重製（20 階、1–4 龍），Solver 精確驗算 100/100 通過 |
+| 遠端關卡 | `levels.json` 已產生（`setId 273c45a4`），推送後生效；日後新增關卡（≤300 關）免送審 |
+| 背景音樂 | 程式即時合成（Web Audio），可於畫面下方開關；廣告期間自動靜音；無第三方音樂檔 |
+| 程式碼版本 | Android `versionCode 5` / `versionName 2.0.0`；iOS CI `MARKETING_VERSION=2.0` |
+| 原生打包內容 | 已同步（2026-12-08）：`npm run cap:sync` / `cap:sync:ios` 完成，Android／iOS 的 web 資產與 `src/` 一致（含 `levels.json`、`audioService.js`） |
+| iOS | **已上架**（版本 1.0 / build 8，ASC 狀態 `READY_FOR_SALE`，`AFTER_APPROVAL` 自動發佈已完成；內容為舊關卡） |
+| Android AAB | **已建置 2.0.0（versionCode 5）**：`android/app/build/outputs/bundle/release/app-release.aab`，10.1 MB，`CN=Sokoban Release` 簽章、`useTestAds: false`；已核對 AAB 內 `levels.js`／`index.html`／`levels.json`／`services/*` 與原始碼雜湊一致 |
 | Play 應用程式記錄 | 已建立（帳戶 `Marllee`，開發人員 ID `6629344236226362278`，App ID `4972745828390002399`） |
-| Play 正式版 | **4 (1.0.3) 已重新送審，狀態「審查中」**（2026-12-04 16:25 提交、13 項變更、全面推出、178 個國家/地區）。前一版 1 (1.0.0) 於 2026-12-02 遭拒：`誤導聲明：應用程式商店資訊不符`（桌面圖示為 Capacitor 預設圖） |
-| Play 商店資訊 | 2026-12-05 已更新並重新送審（zh-TW 預設）：簡短說明與完整說明由「54 個關卡」改為「100 個關卡 / 20 個難度階梯」，與 1.0.3 同批審查 |
+| Play 正式版 | **4 (1.0.3) 已重新送審，狀態「審查中」**（2026-12-04 16:25 提交、13 項變更、全面推出、177 個國家/地區）。前一版 1 (1.0.0) 於 2026-12-03 遭拒 |
+| Play 政策問題 | `誤導性聲稱政策：違反《誤導性聲稱政策》`（12-03 拒絕 1.0.0）。證據：`HI_RES_ICON-5627.png`（商店圖示）＋`IN_APP_EXPERIENCE-7951.png`（裝置上仍是 Capacitor 預設圖示）。**已在 1.0.3 修正**：`mipmap-*/ic_launcher*.png` 於 12-04 15:50 由商店圖示重新產生，AAB（15:53）已包含全部密度＋adaptive icon；已核對 AAB 內 `xxxhdpi` 圖示與 `store/play-store-icon-512.png` 一致；`strings.xml` 的 `app_name` = 商店名稱 |
+| Play 商店資訊 | 2026-12-04 已更新（zh-TW 預設）：簡短說明與完整說明為「100 個關卡 / 20 個難度階梯」，與 1.0.3 同批審查（狀態：審核中） |
 | Play 應用程式內容 | 已完成：內容分級、目標對象 13+、私隱政策、廣告聲明、資料安全、健康聲明、交易商身分、類別（益智） |
 
-**待辦**：等合併後的審查（1.0.3 + 商店資訊文案）通過，確認商店頁顯示「100 個關卡」且桌面圖示與商店圖示一致。若商店資訊之後再有調整，需在「發布總覽」另外送審（會重啟審查）。
+**待辦**：等 1.0.3 審查結果。通過後「政策狀態」會自動清空，商店頁同時更新為 100 關文案。若再被拒而自評已符合政策，可用 Play Console → 政策狀態 → 「提出上訴」（等候 5–8 日），毋須先改動版本。
+審查結束後再上傳 2.0.0（新關卡）：`npm run android:bundle` → Play Console 上傳 AAB；iOS 用 GitHub Actions 的 `iOS Release` 手動觸發（已改 `MARKETING_VERSION=2.0`）。
+關卡日後若只是微調（地圖／標準步數），只需更新 `levels.json` 並推送，毋須重新送審。
 
 圖示一致性（2026-12-02 退件修正）：桌面圖示曾為 Capacitor 預設圖，與商店圖示不符。現由 `store/play-store-icon-512.png` 產生全套 launcher 圖示：
 

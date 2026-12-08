@@ -18,5 +18,11 @@ await mkdir(out, { recursive: true });
 await cp(join(root, 'index.html'), join(out, 'index.html'));
 await cp(join(root, 'privacy.html'), join(out, 'privacy.html'));
 await cp(join(root, 'src'), join(out, 'src'), { recursive: true });
+// Remote level payload: shipped in the bundle so an offline first launch and the
+// hosted site both serve the same file.
+await stat(join(root, 'levels.json')).then(
+  () => cp(join(root, 'levels.json'), join(out, 'levels.json')),
+  () => console.warn('levels.json missing — run node scripts/build-levels-json.mjs')
+);
 
 console.log(`www ready → ${out}`);

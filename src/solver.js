@@ -199,6 +199,9 @@ window.DSSolver = (function () {
     solve(options) {
       const opts = options || {};
       const maxNodes = opts.maxNodes || 160000;
+      const maxMs = opts.maxMs || 0;
+      const clock = typeof performance !== 'undefined' ? performance : Date;
+      const startedAt = clock.now();
       const boxes = this.startBoxes.slice();
       const n = boxes.length;
       if (n === 0 || n !== this.goals.length) return null;
@@ -226,6 +229,7 @@ window.DSSolver = (function () {
           return this.reconstruct(parents, node);
         }
         if (++nodes > maxNodes) return null;
+        if (maxMs && (nodes & 1023) === 0 && clock.now() - startedAt > maxMs) return null;
 
         const seen = this.reachable(node.player, curBoxMask);
         for (let bi = 0; bi < n; bi++) {

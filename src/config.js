@@ -2,6 +2,13 @@
 window.DS_CONFIG = {
   storageKey: 'dragon-sokoban-v1',
   dailyFree: { help: 1, autoUndo: 1 },
+  // 遠端關卡資料：只換關卡內容（純資料），不需重新送審即可調整關卡與標準步數。
+  // 找不到或格式不合法時會自動沿用 App 內建的 src/levels.js。
+  levels: {
+    url: 'https://sokoban.marllee.com/levels.json',
+    timeoutMs: 6000,
+    minIntervalMs: 6 * 60 * 60 * 1000,
+  },
   interstitial: {
     minLevelNumber: 4,      // never on levels 1-3
     everyNLevels: 2,

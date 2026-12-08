@@ -74,6 +74,9 @@
       font-weight: 800;
       letter-spacing: 0.4px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
@@ -132,6 +135,8 @@
       font-weight: 700;
       outline: none;
       backdrop-filter: blur(6px);
+      max-width: 42%;
+      min-width: 0;
     }
 
     .level-select option {
@@ -375,6 +380,11 @@
 
     .privacy-link:active {
       color: #e2e8f0;
+    }
+
+    .privacy-link.is-off {
+      color: rgba(148, 163, 184, 0.55);
+      text-decoration-color: rgba(148, 163, 184, 0.4);
     }
 
     .privacy-modal .privacy-body {
@@ -685,6 +695,8 @@
       <a class="privacy-link" href="privacy.html" target="_blank" rel="noopener">隱私政策</a>
       <span class="privacy-sep" aria-hidden="true">·</span>
       <button class="privacy-link" id="privacyOpen" type="button">政策摘要</button>
+      <span class="privacy-sep" aria-hidden="true">·</span>
+      <button class="privacy-link" id="musicToggle" type="button" aria-pressed="true">音樂：開</button>
     </footer>
   </div>
 
@@ -732,9 +744,10 @@
   <div class="modal-backdrop hidden" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
     <div class="modal privacy-modal">
       <h2 id="privacyTitle">隱私政策</h2>
-      <p class="modal-text small">最後更新：2026-11-26</p>
+      <p class="modal-text small">最後更新：2026-12-08</p>
       <div class="privacy-body">
         <p class="modal-text">本遊戲不需註冊帳號，也不收集姓名、電郵或聯絡資料。遊戲進度、星級、金幣與每日免費額度只儲存在你的裝置（localStorage）；移除 App 或清除資料後即會消失。</p>
+        <p class="modal-text">背景音樂由程式即時合成，不含第三方音樂檔，可於畫面下方隨時關閉；播放廣告時會自動靜音。</p>
         <p class="modal-text">廣告由 Google AdMob 提供。AdMob 可能依你的同意狀態使用裝置識別碼及近似位置，用於放送、衡量及個人化廣告。你可於裝置的廣告設定重設或刪除廣告 ID；iOS 可於「設定 › 隱私權與安全性 › 追蹤」調整。</p>
         <p class="modal-text">如適用地區規範，首次啟動會顯示同意表單；你亦可隨時在系統設定變更選擇。若對本政策有疑問，請電郵 <a href="mailto:info@marlleegroup.com">info@marlleegroup.com</a> 與我們聯絡。</p>
       </div>
@@ -748,6 +761,8 @@
 
   <script src="src/config.js"></script>
   <script src="src/levels.js"></script>
+  <script src="src/services/levelService.js"></script>
+  <script src="src/services/audioService.js"></script>
   <script src="src/solver.js"></script>
   <script src="src/renderer.js"></script>
   <script src="src/services/adService.js"></script>
