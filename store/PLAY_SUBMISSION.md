@@ -42,9 +42,9 @@ npm run build:web                   # 同步 www/（給 Capacitor 用）
 | iOS | **已上架**（版本 1.0 / build 8，ASC 狀態 `READY_FOR_SALE`，`AFTER_APPROVAL` 自動發佈已完成；內容為舊關卡） |
 | Android AAB | **已建置 2.0.0（versionCode 5）**：`android/app/build/outputs/bundle/release/app-release.aab`，10.1 MB，`CN=Sokoban Release` 簽章、`useTestAds: false`；已核對 AAB 內 `levels.js`／`index.html`／`levels.json`／`services/*` 與原始碼雜湊一致 |
 | Web / 遠端關卡 | 已部署（commit `d466629`）：`https://sokoban.marllee.com/` 與 `/levels.json`（`setId 273c45a4`、100 關）上線，Pages build #24 success |
-| iOS 2.0 | 已由 GitHub Actions 建置並上傳 ASC（run 9 / build 9、`MARKETING_VERSION=2.0`，Archive／Export／Upload 全部 success）；待你在 ASC 按「提交審查」 |
+| iOS 2.0 | build 9 已上傳 ASC（MARKETING_VERSION=2.0，Archive／Export／Upload 全部 success）。**待登入 App Store Connect 按「提交審查」** |
 | Play 應用程式記錄 | 已建立（帳戶 `Marllee`，開發人員 ID `6629344236226362278`，App ID `4972745828390002399`） |
-| Play 正式版 | **4 (1.0.3) 已重新送審，狀態「審查中」**（2026-12-04 16:25 提交、13 項變更、全面推出、177 個國家/地區）。前一版 1 (1.0.0) 於 2026-12-03 遭拒 |
+| Play 正式版 | **5 (2.0.0) 已送審，狀態「審查中」**（2026-12-08 11:24 提交；送出時系統取消並重啟原 12-04 的 1.0.3 審查）。推出比例 100%、177 個國家/地區、版本資訊 zh-TW 已填。前一版 4 (1.0.3) 已被取代 |
 | Play 政策問題 | `誤導性聲稱政策：違反《誤導性聲稱政策》`（12-03 拒絕 1.0.0）。證據：`HI_RES_ICON-5627.png`（商店圖示）＋`IN_APP_EXPERIENCE-7951.png`（裝置上仍是 Capacitor 預設圖示）。**已在 1.0.3 修正**：`mipmap-*/ic_launcher*.png` 於 12-04 15:50 由商店圖示重新產生，AAB（15:53）已包含全部密度＋adaptive icon；已核對 AAB 內 `xxxhdpi` 圖示與 `store/play-store-icon-512.png` 一致；`strings.xml` 的 `app_name` = 商店名稱 |
 | Play 商店資訊 | 2026-12-04 已更新（zh-TW 預設）：簡短說明與完整說明為「100 個關卡 / 20 個難度階梯」，與 1.0.3 同批審查（狀態：審核中） |
 | Play 應用程式內容 | 已完成：內容分級、目標對象 13+、私隱政策、廣告聲明、資料安全、健康聲明、交易商身分、類別（益智） |
@@ -187,3 +187,4 @@ versionName "1.0.1"    // 對外顯示版本
 - [ ] 廣告聲明為「有」
 - [ ] 內部測試已實際安裝並玩過至少一關
 - [ ] `android/sokoban-release.jks` 及密碼已離線備份（遺失即無法更新同一 App）
+
